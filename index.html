@@ -71,12 +71,19 @@
   .empty { background: var(--card); padding: 20px; text-align: center; color: var(--muted); border: 1px solid var(--line); }
   footer { margin-top: 10px; font-size: 11px; color: var(--muted); text-align: right; }
 
+  html, body { overflow-x: hidden; }
   @media (max-width: 600px) {
+    .wrap { padding: 4px 0; }
+    .tabs button { font-size: 13px; padding: 8px 9px; }
     .date .long { display: none; }
     .team img { display: none; }
     .meta { display: none; }
-    td, th { padding: 6px 3px; font-size: 12px; }
-    .date { width: 52px; }
+    td, th { padding: 5px 3px; font-size: 12px; }
+    .date { width: 38px; font-size: 11px; }
+    .score, .time { width: auto; font-size: 12px; }
+    .team span { overflow-wrap: anywhere; word-break: break-word; }
+    .vd { display: block; margin: 2px auto 0; width: 16px; height: 16px; line-height: 16px; font-size: 10px; }
+    .standings { grid-template-columns: 1fr; }
   }
   @media (min-width: 601px) { .date .short { display: none; } }
 </style>
