@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BCPB – Résultats et classements</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #cc0000;
+    --red-soft: rgba(204, 0, 0, .1);
+    --bg: #f3f2f7;
+    --card: #ffffff;
+    --ink: #333333;
+    --muted: #777777;
+    --line: #dddddd;
+    --win: #2e8b3d;
+    --loss: #cc0000;
+    --champ: #5cb85c;
+    --cup: #337ab7;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 Arial, sans-serif; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 8px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 3px solid var(--red); margin-bottom: 12px; flex-wrap: wrap; }
+  .tabs button {
+    font: 700 15px Roboto, Arial, sans-serif; text-transform: uppercase; letter-spacing: .02em;
+    border: 0; background: transparent; color: var(--ink); padding: 10px 14px; cursor: pointer;
+    border-radius: 4px 4px 0 0;
+  }
+  .tabs button[aria-selected="true"] { background: var(--red); color: #fff; }
+  .tabs button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .panel[hidden] { display: none; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); }
+  td, th { border: 1px solid var(--line); padding: 7px 6px; vertical-align: middle; }
+  .month td { background: var(--red-soft); color: var(--red); font: 700 13px Roboto, Arial, sans-serif; text-align: center; }
+  .date { width: 92px; text-align: center; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .home { text-align: right; }
+  .away { text-align: left; }
+  .team { display: inline-flex; align-items: center; gap: 6px; }
+  .home .team { flex-direction: row-reverse; }
+  .team img { width: 22px; height: 22px; object-fit: contain; }
+  .club { font-weight: 700; }
+  .winner { font-weight: 700; }
+  .score { width: 84px; text-align: center; white-space: nowrap; color: var(--red); font-weight: 700; }
+  .pending { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .time { width: 84px; text-align: center; color: var(--red); font-weight: 700; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; padding: 2px 6px; border-radius: 3px; background: var(--champ); }
+  .badge.cup { background: var(--cup); }
+  .vd { display: inline-block; width: 20px; height: 20px; line-height: 20px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; text-align: center; margin-left: 4px; }
+  .vd.V { background: var(--win); }
+  .vd.D { background: var(--loss); }
+  .meta { width: 70px; text-align: center; }
+  .salle { display: block; font-size: 11px; color: var(--muted); }
+
+  .standings { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .st-card { background: var(--card); border: 1px solid var(--line); }
+  .st-card h3 { margin: 0; padding: 8px 10px; font: 700 15px Roboto, Arial, sans-serif; color: var(--red); background: var(--red-soft); }
+  .st-card h3 small { display: block; font: 400 11px Arial, sans-serif; color: var(--muted); }
+  .st-card table td, .st-card table th { border-width: 0 0 1px 0; padding: 4px 6px; font-size: 12px; }
+  .st-card th { color: var(--muted); font-weight: 400; text-align: center; }
+  .st-card td.n { text-align: center; width: 30px; }
+  .st-card tr.me td { background: #fff3f3; font-weight: 700; }
+  .st-card details summary { cursor: pointer; padding: 6px 10px; font-size: 12px; color: var(--red); }
+  .st-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; font-size: 13px; }
+  .st-head .pos { font: 700 22px Roboto, Arial, sans-serif; color: var(--red); }
+
+  .empty { background: var(--card); padding: 20px; text-align: center; color: var(--muted); border: 1px solid var(--line); }
+  footer { margin-top: 10px; font-size: 11px; color: var(--muted); text-align: right; }
+
+  @media (max-width: 600px) {
+    .date .long { display: none; }
+    .team img { display: none; }
+    .meta { display: none; }
+    td, th { padding: 6px 3px; font-size: 12px; }
+    .date { width: 52px; }
+  }
+  @media (min-width: 601px) { .date .short { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-results" aria-controls="p-results" aria-selected="true">Derniers résultats</button>
+    <button role="tab" id="t-upcoming" aria-controls="p-upcoming" aria-selected="false">Matchs à venir</button>
+    <button role="tab" id="t-standings" aria-controls="p-standings" aria-selected="false">Classements</button>
+  </div>
+  <section class="panel" id="p-results" role="tabpanel" aria-labelledby="t-results"></section>
+  <section class="panel" id="p-upcoming" role="tabpanel" aria-labelledby="t-upcoming" hidden></section>
+  <section class="panel" id="p-standings" role="tabpanel" aria-labelledby="t-standings" hidden></section>
+  <footer id="updated"></footer>
+</div>
+
+<script>
+/* ==========================================================================
+   Paramètres
+   ========================================================================== */
+const CONFIG = {
+  clubId: 8138,                       // « BITCHE (PAYS DE) » dans l'API FFBB
+  clubName: "BITCHE (PAYS DE)",
+  clubLogo: "https://bcpbitche.fr/public/10475/upload/images/clubs/logo-basket-club-du-pays-de-bitche-carre.png",
+  siteMatchs: "https://bcpbitche.fr/matchs",
+  resultsDays: 10,                    // résultats : les N derniers jours
+  upcomingDays: 10,                   // à venir : les N prochains jours
+  standingsLookbackDays: 45,          // poules « actives »
+  cacheMinutes: 5,                    // évite de rappeler l'API à chaque clic
+  labelOverrides: {},                 // ex. { "U11M": "U11M1" }
+};
+const API = "https://api.ffbb.app";
+
+/* ==========================================================================
+   Accès à l'API FFBB (appelée directement par le navigateur du visiteur)
+   ========================================================================== */
+async function getJson(url, token) {
+  // Jeton passé dans l'URL (et non en en-tête) : l'API n'autorise pas l'en-tête Authorization
+  // pour les appels faits depuis un autre site.
+  if (token) url += (url.includes("?") ? "&" : "?") + "access_token=" + encodeURIComponent(token);
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status} sur ${url.split("?")[0]}`);
+  return (await r.json()).data;
+}
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
+
+async function fetchAll(now) {
+  const token = (await getJson(`${API}/items/configuration`)).key_dh;
+  const start = addDays(now, -Math.max(CONFIG.resultsDays, CONFIG.standingsLookbackDays));
+  const end = addDays(now, CONFIG.upcomingDays);
+  const filter = { _and: [
+    { _or: [{ idOrganismeEquipe1: { _eq: CONFIG.clubId } }, { idOrganismeEquipe2: { _eq: CONFIG.clubId } }] },
+    { date_rencontre: { _gte: `${ymd(start)}T00:00:00` } },
+    { date_rencontre: { _lte: `${ymd(end)}T23:59:59` } },
+  ]};
+  const fields = ["id", "date_rencontre", "numeroJournee", "nomEquipe1", "nomEquipe2",
+    "resultatEquipe1", "resultatEquipe2", "remise", "forfaitEquipe1", "forfaitEquipe2",
+    "defautEquipe1", "defautEquipe2", "idOrganismeEquipe1", "idOrganismeEquipe2",
+    "idPoule.id", "idPoule.nom", "competitionId.nom", "salle.libelle", "salle.cartographie.ville"].join(",");
+  const q = new URLSearchParams({ filter: JSON.stringify(filter), fields, sort: "date_rencontre", limit: "500" });
+  const matches = await getJson(`${API}/items/ffbbserver_rencontres?${q}`, token);
+
+  const since = addDays(now, -CONFIG.standingsLookbackDays);
+  const poules = [...new Set(matches.filter(m => m.idPoule && parseLocal(m.date_rencontre) >= since).map(m => String(m.idPoule.id)))];
+  let standings = [];
+  if (poules.length) {
+    const sf = ["id", "nom", "classements.position", "classements.points", "classements.matchJoues",
+      "classements.gagnes", "classements.perdus", "classements.difference",
+      "classements.organisme_nom", "classements.horsClassement"].join(",");
+    const sq = new URLSearchParams({ filter: JSON.stringify({ id: { _in: poules } }), fields: sf, limit: String(poules.length) });
+    standings = await getJson(`${API}/items/ffbbserver_poules?${sq}`, token);
+  }
+  return { matches, standings };
+}
+
+/* ==========================================================================
+   Mise en forme (noms d'équipes façon Kalisport, V/D, classements)
+   ========================================================================== */
+const SUFFIX_RE = /\s+-\s+(\d+)\s*$/;
+const teamNumber = n => { const m = SUFFIX_RE.exec(n || ""); return m ? parseInt(m[1], 10) : null; };
+const stripSuffix = n => (n || "").replace(SUFFIX_RE, "").trim();
+const parseLocal = s => new Date(s); // l'API donne l'heure de Paris, sans fuseau
+const isClub = (m, side) => String(m[`idOrganismeEquipe${side}`]) === String(CONFIG.clubId);
+const isCup = n => /COUPE|TROPH/i.test(n || "");
+
+function category(compName) {
+  const n = (compName || "").toUpperCase();
+  const m = /\bU(\d{1,2})\s*([MF])?\b/.exec(n);
+  const sex = (n.includes("FÉMININ") || n.includes("FEMININ")) ? "F" : n.includes("MASCULIN") ? "M" : null;
+  if (m) return [`U${m[1]}`, sex || m[2] || "M"];
+  return ["SE", sex || (/\bSF\b|\bDF\d/.test(n) ? "F" : "M")];
+}
+
+function buildLabeler(matches) {
+  const numbered = {};
+  for (const m of matches) {
+    const key = category(m.competitionId?.nom).join("|");
+    for (const side of [1, 2]) if (isClub(m, side)) (numbered[key] ??= new Set()).add(teamNumber(m[`nomEquipe${side}`]));
+  }
+  return (teamName, compName) => {
+    const [cat, sex] = category(compName);
+    const n = teamNumber(teamName);
+    const seen = numbered[`${cat}|${sex}`] || new Set();
+    const several = seen.size > 1 && [...seen].some(x => x !== null);
+    const txt = cat === "SE"
+      ? `Seniors ${sex === "F" ? "Féminines" : "Masculins"} ${n || 1}`
+      : `${cat}${sex}${(n || several) ? (n || 1) : ""}`;
+    return CONFIG.labelOverrides[txt] || txt;
+  };
+}
+
+function scoreSide(m, side) {
+  if (m[`forfaitEquipe${side}`]) return "F";
+  if (m[`defautEquipe${side}`]) return "D";
+  const v = m[`resultatEquipe${side}`];
+  return v === null || v === undefined ? "" : String(v);
+}
+
+function prepare({ matches, standings }, now) {
+  const label = buildLabeler(matches);
+  const results = [], upcoming = [], pouleMeta = {};
+  for (const m of matches) {
+    if (m.remise) continue; // match reporté
+    const comp = m.competitionId || {};
+    const dt = parseLocal(m.date_rencontre);
+    const homeIsClub = isClub(m, 1);
+    const s1 = scoreSide(m, 1), s2 = scoreSide(m, 2);
+    const played = Boolean(s1 || s2);
+    const clubSide = homeIsClub ? 1 : 2;
+    let outcome = null;
+    if (played) {
+      if (s1 === "F" || s1 === "D") outcome = clubSide === 1 ? "D" : "V";
+      else if (s2 === "F" || s2 === "D") outcome = clubSide === 1 ? "V" : "D";
+      else if (/^\d+$/.test(s1) && /^\d+$/.test(s2) && s1 !== s2) outcome = ((+s1 > +s2) === (clubSide === 1)) ? "V" : "D";
+    }
+    const salle = m.salle || {};
+    const row = {
+      date: dt, home: homeIsClub ? label(m.nomEquipe1, comp.nom) : m.nomEquipe1,
+      away: homeIsClub ? m.nomEquipe2 : label(m.nomEquipe2, comp.nom),
+      homeIsClub, score1: s1, score2: s2, outcome,
+      type: isCup(comp.nom) ? "Coupe" : "Champ.", competition: comp.nom, journee: m.numeroJournee,
+      salle: [salle.libelle, salle.cartographie?.ville].filter(Boolean).join(" – "),
+    };
+    if (m.idPoule?.id && !isCup(comp.nom)) {
+      const clubTeam = homeIsClub ? m.nomEquipe1 : m.nomEquipe2;
+      pouleMeta[String(m.idPoule.id)] = { team: label(clubTeam, comp.nom), teamFfbb: clubTeam, competition: comp.nom, poule: m.idPoule.nom };
+    }
+    const noTime = dt.getHours() === 0 && dt.getMinutes() === 0;
+    if (dt <= now && played) {
+      if (dt >= addDays(now, -CONFIG.resultsDays)) results.push(row);
+    } else if (dt >= new Date(now - 3 * 3600000) && dt <= addDays(now, CONFIG.upcomingDays)) {
+      upcoming.push(row);
+    } else if (dt < now && !played && !noTime && dt >= addDays(now, -CONFIG.resultsDays)) {
+      row.pending = true; // joué, score pas encore transmis
+      results.push(row);
+    }
+  }
+
+  const tables = [];
+  for (const p of standings) {
+    const meta = pouleMeta[String(p.id)];
+    if (!meta) continue;
+    const rows = (p.classements || []).filter(c => !c.horsClassement).map(c => ({
+      pos: +c.position || 0, team: c.organisme_nom || "", pts: +c.points || 0, j: +c.matchJoues || 0,
+      g: +c.gagnes || 0, p: +c.perdus || 0, diff: +c.difference || 0,
+      isClub: (c.organisme_nom || "") === meta.teamFfbb,
+    })).sort((a, b) => a.pos - b.pos);
+    if (!rows.length || !rows.some(r => r.j)) continue;
+    if (!rows.some(r => r.isClub)) rows.forEach(r => { r.isClub = stripSuffix(r.team) === CONFIG.clubName; });
+    tables.push({ team: meta.team, competition: meta.competition, poule: meta.poule, rows });
+  }
+  const order = t => { const [cat, sex] = category(t.competition); return [cat === "SE" ? 0 : 1, cat === "SE" ? 0 : -parseInt(cat.slice(1), 10), sex, t.team]; };
+  tables.sort((a, b) => { const x = order(a), y = order(b); for (let i = 0; i < x.length; i++) { if (x[i] < y[i]) return -1; if (x[i] > y[i]) return 1; } return 0; });
+  results.sort((a, b) => b.date - a.date);
+  upcoming.sort((a, b) => a.date - b.date);
+  return { generatedAt: now, club: { logo: CONFIG.clubLogo }, results, upcoming, standings: tables };
+}
+
+/* Petit cache de quelques minutes (navigateur du visiteur) */
+const CACHE_KEY = "bcpb-ffbb-v1";
+function readCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY));
+    if (c && Date.now() - c.t < CONFIG.cacheMinutes * 60000) return c;
+  } catch (e) {}
+  return null;
+}
+function writeCache(raw) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), raw })); } catch (e) {} }
+
+let DATA = null;
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDay = d => d.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "short" });
+const fmtShort = d => d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+const fmtTime = d => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const fmtMonth = d => { const s = d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); return s[0].toUpperCase() + s.slice(1); };
+
+function teamCell(name, isClub, bold, side) {
+  const logo = isClub ? `<img src="${esc(DATA.club.logo)}" alt="" onerror="this.remove()">` : "";
+  return `<td class="${side}"><span class="team${isClub ? " club" : ""}${bold ? " winner" : ""}">${logo}<span>${esc(name)}</span></span></td>`;
+}
+
+function matchTable(rows, mode) {
+  if (!rows.length) {
+    return `<div class="empty">${mode === "results" ? "Aucun résultat sur les derniers jours." : "Aucun match programmé dans les prochains jours."}</div>`;
+  }
+  let html = "<table>", month = "";
+  for (const r of rows) {
+    const d = new Date(r.date);
+    const m = fmtMonth(d);
+    if (m !== month) { month = m; html += `<tr class="month"><td colspan="5">${esc(m)}</td></tr>`; }
+    const s1 = r.score1, s2 = r.score2;
+    const n1 = parseInt(s1, 10), n2 = parseInt(s2, 10);
+    const win1 = s2 === "F" || s2 === "D" || (!isNaN(n1) && !isNaN(n2) && n1 > n2);
+    const win2 = s1 === "F" || s1 === "D" || (!isNaN(n1) && !isNaN(n2) && n2 > n1);
+    let center;
+    if (mode === "results") {
+      center = r.pending
+        ? `<td class="score"><span class="pending">en attente</span></td>`
+        : `<td class="score" title="${esc(r.competition)}${r.journee ? " – J" + esc(r.journee) : ""}">${esc(s1)}&nbsp;-&nbsp;${esc(s2)}${r.outcome ? `<span class="vd ${r.outcome}" title="${r.outcome === "V" ? "Victoire" : "Défaite"}">${r.outcome}</span>` : ""}</td>`;
+    } else {
+      const noTime = d.getHours() === 0 && d.getMinutes() === 0;
+      center = `<td class="time" title="${esc(r.salle)}">${noTime ? '<span class="pending">horaire à venir</span>' : fmtTime(d)}</td>`;
+    }
+    html += `<tr>
+      <td class="date"><span class="long">${fmtDay(d)}</span><span class="short">${fmtShort(d)}</span></td>
+      ${teamCell(r.home, r.homeIsClub, mode === "results" && win1, "home")}
+      ${center}
+      ${teamCell(r.away, !r.homeIsClub, mode === "results" && win2, "away")}
+      <td class="meta"><span class="badge${r.type === "Coupe" ? " cup" : ""}" title="${esc(r.competition)}">${esc(r.type)}</span>${mode === "upcoming" && r.salle ? `<span class="salle">${esc(r.homeIsClub ? "Domicile" : "Extérieur")}</span>` : ""}</td>
+    </tr>`;
+  }
+  return html + "</table>";
+}
+
+function standingsCards(tables) {
+  if (!tables.length) return `<div class="empty">Pas encore de classement disponible.</div>`;
+  return `<div class="standings">` + tables.map(t => {
+    const me = t.rows.find(r => r.isClub);
+    const body = t.rows.map(r => `<tr class="${r.isClub ? "me" : ""}">
+        <td class="n">${r.pos}</td><td>${esc(r.team)}</td>
+        <td class="n">${r.pts}</td><td class="n">${r.j}</td><td class="n">${r.g}</td><td class="n">${r.p}</td><td class="n">${r.diff > 0 ? "+" : ""}${r.diff}</td>
+      </tr>`).join("");
+    return `<div class="st-card">
+      <h3>${esc(t.team)}<small>${esc(t.competition)}${t.poule ? " – " + esc(t.poule) : ""}</small></h3>
+      ${me ? `<div class="st-head"><span><span class="pos">${me.pos}<sup>${me.pos === 1 ? "er" : "e"}</sup></span> / ${t.rows.length}</span><span>${me.pts} pts · ${me.g} V – ${me.p} D</span></div>` : ""}
+      <details><summary>Voir le classement complet</summary>
+        <table><thead><tr><th>#</th><th style="text-align:left">Équipe</th><th>Pts</th><th>J</th><th>V</th><th>D</th><th>Diff</th></tr></thead><tbody>${body}</tbody></table>
+      </details>
+    </div>`;
+  }).join("") + `</div>`;
+}
+
+function render() {
+  document.getElementById("p-results").innerHTML = matchTable(DATA.results, "results");
+  document.getElementById("p-upcoming").innerHTML = matchTable(DATA.upcoming, "upcoming");
+  document.getElementById("p-standings").innerHTML = standingsCards(DATA.standings);
+  const g = new Date(DATA.generatedAt);
+  document.getElementById("updated").textContent =
+    `Données FFBB en direct – chargées le ${g.toLocaleDateString("fr-FR")} à ${fmtTime(g)}`;
+}
+
+// Onglets (sélection possible via ?onglet=resultats|avenir|classements)
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+function select(tab) {
+  for (const t of tabs) {
+    const on = t === tab;
+    t.setAttribute("aria-selected", on);
+    document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+  }
+  postHeight();
+}
+tabs.forEach(t => t.addEventListener("click", () => select(t)));
+const wanted = { resultats: "t-results", avenir: "t-upcoming", classements: "t-standings" }[new URLSearchParams(location.search).get("onglet")];
+
+// Hauteur automatique de l'iframe dans Kalisport (voir README)
+function postHeight() {
+  if (window.parent !== window) {
+    window.parent.postMessage({ bcpbWidgetHeight: document.documentElement.scrollHeight }, "*");
+  }
+}
+new ResizeObserver(postHeight).observe(document.body);
+document.addEventListener("toggle", postHeight, true);
+
+if (wanted) select(document.getElementById(wanted));
+
+async function boot() {
+  const panels = ["p-results", "p-upcoming", "p-standings"].map(id => document.getElementById(id));
+  panels.forEach(p => { p.innerHTML = `<div class="empty">Chargement des données FFBB…</div>`; });
+  const now = new Date();
+  try {
+    let cached = readCache(), raw, loadedAt;
+    if (cached) { raw = cached.raw; loadedAt = new Date(cached.t); }
+    else { raw = await fetchAll(now); writeCache(raw); loadedAt = now; }
+    DATA = prepare(raw, now);
+    DATA.generatedAt = loadedAt;
+    render();
+  } catch (e) {
+    console.error(e);
+    panels.forEach(p => {
+      p.innerHTML = `<div class="empty">Les résultats FFBB ne sont pas disponibles pour le moment.<br>
+        <a href="${esc(CONFIG.siteMatchs)}" target="_top">Voir les matchs sur le site du club</a></div>`;
+    });
+  }
+  postHeight();
+}
+boot();
+</script>
+</body>
+</html>
