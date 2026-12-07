@@ -2,7 +2,7 @@
 
 Affiche sur le site Kalisport du BCPB les **derniers résultats**, les **matchs à venir** et les **classements**
 de toutes les équipes, **en direct** : la page interroge l'API de la FFBB (celle de l'application FFBB)
-depuis le navigateur du visiteur, à chaque ouverture (avec un cache de 5 minutes).
+depuis le navigateur du visiteur, à chaque ouverture (avec un cache de 5 minutes). 
 
 Il n'y a ni serveur ni tâche planifiée : GitHub Pages sert simplement le fichier `index.html`.
 
