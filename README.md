@@ -2,7 +2,7 @@
 
 Affiche sur le site Kalisport du BCPB les **derniers résultats**, les **matchs à venir** et les **classements**
 de toutes les équipes, **en direct** : la page interroge l'API de la FFBB (celle de l'application FFBB)
-depuis le navigateur du visiteur, à chaque ouverture (avec un cache de 5 minutes). 
+depuis le navigateur du visiteur, à chaque ouverture (avec un cache de 5 minutes).
 
 Il n'y a ni serveur ni tâche planifiée : GitHub Pages sert simplement le fichier `index.html`.
 
@@ -44,6 +44,10 @@ garder seulement l'`<iframe>` : la hauteur fixe (`900px`) s'applique alors.
 
 Pour ouvrir directement un onglet : ajouter `?onglet=resultats`, `?onglet=avenir` ou `?onglet=classements`
 à l'adresse (ex. un bloc « Classements » sur la page Équipes).
+
+Pour n'afficher que le dernier week-end de matchs (avec un lien « Voir tous les résultats ») :
+ajouter `?resultats=weekend` (c'est le réglage du bloc de la page d'accueil).
+Après une mise à jour sur GitHub, changer le `v=` de l'adresse (ex. `&v=4`) pour forcer le rafraîchissement.
 
 ## Tester sur un PC
 

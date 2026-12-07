@@ -69,6 +69,9 @@
   .st-head .pos { font: 700 22px Roboto, Arial, sans-serif; color: var(--red); }
 
   .empty { background: var(--card); padding: 20px; text-align: center; color: var(--muted); border: 1px solid var(--line); }
+  .more { margin: 8px 0 0; text-align: right; }
+  .more a { color: var(--red); font: 700 13px Roboto, Arial, sans-serif; text-decoration: none; }
+  .more a:hover { text-decoration: underline; }
   footer { margin-top: 10px; font-size: 11px; color: var(--muted); text-align: right; }
 
   html, body { overflow-x: hidden; }
@@ -117,6 +120,7 @@ const CONFIG = {
   labelOverrides: {},                 // ex. { "U11M": "U11M1" }
 };
 const API = "https://api.ffbb.app";
+const LAST_WEEKEND_ONLY = new URLSearchParams(location.search).get("resultats") === "weekend";
 
 /* ==========================================================================
    Accès à l'API FFBB (appelée directement par le navigateur du visiteur)
@@ -261,7 +265,15 @@ function prepare({ matches, standings }, now) {
   tables.sort((a, b) => { const x = order(a), y = order(b); for (let i = 0; i < x.length; i++) { if (x[i] < y[i]) return -1; if (x[i] > y[i]) return 1; } return 0; });
   results.sort((a, b) => b.date - a.date);
   upcoming.sort((a, b) => a.date - b.date);
-  return { generatedAt: now, club: { logo: CONFIG.clubLogo }, results, upcoming, standings: tables };
+  // Mode « dernier week-end » (?resultats=weekend) : seulement les matchs des 3 jours
+  // précédant le dernier résultat connu (ven.–sam.–dim. en général).
+  let shown = results;
+  if (LAST_WEEKEND_ONLY && results.length) {
+    const last = results[0].date;
+    const cutoff = new Date(last.getFullYear(), last.getMonth(), last.getDate() - 3);
+    shown = results.filter(r => r.date >= cutoff);
+  }
+  return { generatedAt: now, club: { logo: CONFIG.clubLogo }, results: shown, upcoming, standings: tables };
 }
 
 /* Petit cache de quelques minutes (navigateur du visiteur) */
@@ -340,7 +352,8 @@ function standingsCards(tables) {
 }
 
 function render() {
-  document.getElementById("p-results").innerHTML = matchTable(DATA.results, "results");
+  document.getElementById("p-results").innerHTML = matchTable(DATA.results, "results") +
+    (LAST_WEEKEND_ONLY ? `<p class="more"><a href="${esc(CONFIG.siteMatchs)}?type=resultats" target="_top">Voir tous les résultats ›</a></p>` : "");
   document.getElementById("p-upcoming").innerHTML = matchTable(DATA.upcoming, "upcoming");
   document.getElementById("p-standings").innerHTML = standingsCards(DATA.standings);
   const g = new Date(DATA.generatedAt);
@@ -364,10 +377,12 @@ const wanted = { resultats: "t-results", avenir: "t-upcoming", classements: "t-s
 // Hauteur automatique de l'iframe dans Kalisport (voir README)
 function postHeight() {
   if (window.parent !== window) {
-    window.parent.postMessage({ bcpbWidgetHeight: document.documentElement.scrollHeight }, "*");
+    // Hauteur réelle du contenu (et non celle de la fenêtre), pour que l'iframe puisse aussi rétrécir.
+    const h = Math.ceil(document.querySelector(".wrap").getBoundingClientRect().height);
+    window.parent.postMessage({ bcpbWidgetHeight: h }, "*");
   }
 }
-new ResizeObserver(postHeight).observe(document.body);
+new ResizeObserver(postHeight).observe(document.querySelector(".wrap"));
 document.addEventListener("toggle", postHeight, true);
 
 if (wanted) select(document.getElementById(wanted));
