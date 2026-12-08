@@ -45,8 +45,9 @@ garder seulement l'`<iframe>` : la hauteur fixe (`900px`) s'applique alors.
 Pour ouvrir directement un onglet : ajouter `?onglet=resultats`, `?onglet=avenir` ou `?onglet=classements`
 à l'adresse (ex. un bloc « Classements » sur la page Équipes).
 
-Pour n'afficher que le dernier week-end de matchs (avec un lien « Voir tous les résultats ») :
-ajouter `?resultats=weekend` (c'est le réglage du bloc de la page d'accueil).
+Pour n'afficher que le dernier week-end de matchs : ajouter `?resultats=weekend`
+(c'est le réglage du bloc de la page d'accueil). Le bouton « Voir tous les résultats » déplie alors,
+sur place, tous les résultats de la saison (depuis le 1er septembre, réglable avec `seasonStartMonth`).
 Après une mise à jour sur GitHub, changer le `v=` de l'adresse (ex. `&v=4`) pour forcer le rafraîchissement.
 
 ## Tester sur un PC

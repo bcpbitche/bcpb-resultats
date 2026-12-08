@@ -70,8 +70,11 @@
 
   .empty { background: var(--card); padding: 20px; text-align: center; color: var(--muted); border: 1px solid var(--line); }
   .more { margin: 8px 0 0; text-align: right; }
-  .more a { color: var(--red); font: 700 13px Roboto, Arial, sans-serif; text-decoration: none; }
-  .more a:hover { text-decoration: underline; }
+  .more button {
+    background: none; border: 0; padding: 10px 4px; cursor: pointer;
+    color: var(--red); font: 700 13px Roboto, Arial, sans-serif;
+  }
+  .more button:hover, .more button:focus-visible { text-decoration: underline; }
   footer { margin-top: 10px; font-size: 11px; color: var(--muted); text-align: right; }
 
   html, body { overflow-x: hidden; }
@@ -113,7 +116,8 @@ const CONFIG = {
   clubName: "BITCHE (PAYS DE)",
   clubLogo: "https://bcpbitche.fr/public/10475/upload/images/clubs/logo-basket-club-du-pays-de-bitche-carre.png",
   siteMatchs: "https://bcpbitche.fr/matchs",
-  resultsDays: 10,                    // résultats : les N derniers jours
+  resultsDays: 10,                    // « en attente » : matchs joués sans score sur les N derniers jours
+  seasonStartMonth: 9,                // résultats : toute la saison, depuis le 1er de ce mois (9 = septembre)
   upcomingDays: 10,                   // à venir : les N prochains jours
   standingsLookbackDays: 45,          // poules « actives »
   cacheMinutes: 5,                    // évite de rappeler l'API à chaque clic
@@ -135,10 +139,15 @@ async function getJson(url, token) {
 }
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
+function seasonStart(now) {
+  const m = CONFIG.seasonStartMonth - 1;
+  return new Date(now.getMonth() >= m ? now.getFullYear() : now.getFullYear() - 1, m, 1);
+}
 
 async function fetchAll(now) {
   const token = (await getJson(`${API}/items/configuration`)).key_dh;
-  const start = addDays(now, -Math.max(CONFIG.resultsDays, CONFIG.standingsLookbackDays));
+  const lookback = addDays(now, -Math.max(CONFIG.resultsDays, CONFIG.standingsLookbackDays));
+  const start = new Date(Math.min(lookback, seasonStart(now)));
   const end = addDays(now, CONFIG.upcomingDays);
   const filter = { _and: [
     { _or: [{ idOrganismeEquipe1: { _eq: CONFIG.clubId } }, { idOrganismeEquipe2: { _eq: CONFIG.clubId } }] },
@@ -239,7 +248,7 @@ function prepare({ matches, standings }, now) {
     }
     const noTime = dt.getHours() === 0 && dt.getMinutes() === 0;
     if (dt <= now && played) {
-      if (dt >= addDays(now, -CONFIG.resultsDays)) results.push(row);
+      if (dt >= seasonStart(now)) results.push(row);
     } else if (dt >= new Date(now - 3 * 3600000) && dt <= addDays(now, CONFIG.upcomingDays)) {
       upcoming.push(row);
     } else if (dt < now && !played && !noTime && dt >= addDays(now, -CONFIG.resultsDays)) {
@@ -267,17 +276,17 @@ function prepare({ matches, standings }, now) {
   upcoming.sort((a, b) => a.date - b.date);
   // Mode « dernier week-end » (?resultats=weekend) : seulement les matchs des 3 jours
   // précédant le dernier résultat connu (ven.–sam.–dim. en général).
-  let shown = results;
-  if (LAST_WEEKEND_ONLY && results.length) {
+  let weekend = results;
+  if (results.length) {
     const last = results[0].date;
     const cutoff = new Date(last.getFullYear(), last.getMonth(), last.getDate() - 3);
-    shown = results.filter(r => r.date >= cutoff);
+    weekend = results.filter(r => r.date >= cutoff);
   }
-  return { generatedAt: now, club: { logo: CONFIG.clubLogo }, results: shown, upcoming, standings: tables };
+  return { generatedAt: now, club: { logo: CONFIG.clubLogo }, results, weekend, upcoming, standings: tables };
 }
 
 /* Petit cache de quelques minutes (navigateur du visiteur) */
-const CACHE_KEY = "bcpb-ffbb-v1";
+const CACHE_KEY = "bcpb-ffbb-v2";
 function readCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY));
@@ -351,9 +360,31 @@ function standingsCards(tables) {
   }).join("") + `</div>`;
 }
 
+// Mode « dernier week-end » : le bouton déplie / replie la liste complète sur place,
+// sans quitter la page (la hauteur de l'iframe suit automatiquement).
+let showAllResults = !LAST_WEEKEND_ONLY;
+function renderResults() {
+  const rows = showAllResults ? DATA.results : DATA.weekend;
+  let more = "";
+  if (LAST_WEEKEND_ONLY && DATA.results.length > DATA.weekend.length) {
+    more = showAllResults
+      ? `<p class="more"><button type="button" id="more-results">‹ Voir seulement le dernier week-end</button></p>`
+      : `<p class="more"><button type="button" id="more-results">Voir tous les résultats (${DATA.results.length}) ›</button></p>`;
+  }
+  const panel = document.getElementById("p-results");
+  panel.innerHTML = matchTable(rows, "results") + more;
+  const btn = document.getElementById("more-results");
+  if (btn) btn.addEventListener("click", () => {
+    showAllResults = !showAllResults;
+    renderResults();
+    postHeight();
+    // En repliant, on revient en haut des résultats (sinon on se retrouve en bas de la page).
+    if (!showAllResults) document.querySelector(".wrap").scrollIntoView({ block: "start" });
+  });
+}
+
 function render() {
-  document.getElementById("p-results").innerHTML = matchTable(DATA.results, "results") +
-    (LAST_WEEKEND_ONLY ? `<p class="more"><a href="${esc(CONFIG.siteMatchs)}?type=resultats" target="_top">Voir tous les résultats ›</a></p>` : "");
+  renderResults();
   document.getElementById("p-upcoming").innerHTML = matchTable(DATA.upcoming, "upcoming");
   document.getElementById("p-standings").innerHTML = standingsCards(DATA.standings);
   const g = new Date(DATA.generatedAt);
