@@ -76,11 +76,58 @@
   }
   .more button:hover, .more button:focus-visible { text-decoration: underline; }
   footer { margin-top: 10px; font-size: 11px; color: var(--muted); text-align: right; }
+  .tabs .sm { display: none; }
+  .off { margin-top: 4px; font-size: 12px; }
+  .off summary { display: inline-block; cursor: pointer; color: var(--red); font-weight: 700; font-size: 11px; list-style: none; }
+  .off summary::-webkit-details-marker { display: none; }
+  .off summary::before { content: "👤 "; }
+  .off summary::after { content: " ›"; }
+  .off[open] summary::after { content: " ‹"; }
+  .off ul { margin: 4px 0 0; padding: 0; list-style: none; color: var(--ink); }
+  .off li { padding: 1px 0; }
+  .off li span { color: var(--muted); font-size: 11px; }
+  .go { display: block; font-size: 11px; font-weight: 700; color: var(--red); text-decoration: none; margin-top: 2px; }
+
+  /* Calendrier */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chips button {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer;
+    font: 700 13px Roboto, Arial, sans-serif; padding: 7px 12px; border-radius: 16px; white-space: nowrap;
+  }
+  .chips button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+  .cal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .cal-head h3 { margin: 0; font: 700 16px Roboto, Arial, sans-serif; color: var(--red); }
+  .ics {
+    background: var(--card); border: 1px solid var(--red); color: var(--red); cursor: pointer;
+    font: 700 13px Roboto, Arial, sans-serif; padding: 7px 12px; border-radius: 4px;
+  }
+  .cal-month { background: var(--red-soft); color: var(--red); font: 700 13px Roboto, Arial, sans-serif; text-align: center; padding: 6px; margin-top: 10px; }
+  .cal-item { background: var(--card); border: 1px solid var(--line); border-top: 0; padding: 8px 10px; }
+  .cal-item.next { border: 2px solid var(--red); }
+  .cal-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .cal-top .when { font-weight: 700; color: var(--ink); }
+  .cal-top .tags { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+  .tag-next { background: var(--red); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 3px; }
+  .loc { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 3px; background: #eee; color: var(--ink); }
+  .loc.ext { background: #fff3e0; color: #a65b00; }
+  .cal-match { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 14px; }
+  .cal-match .vs { color: var(--muted); font-size: 12px; }
+  .cal-match .sc { color: var(--red); font-weight: 700; white-space: nowrap; margin-left: auto; }
+  .cal-where { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .cal-where a { color: var(--ink); }
+  .cal-past { opacity: .85; }
 
   html, body { overflow-x: hidden; }
   @media (max-width: 600px) {
     .wrap { padding: 4px 0; }
-    .tabs button { font-size: 13px; padding: 8px 9px; }
+    .tabs button { font-size: 12px; padding: 8px 7px; letter-spacing: 0; }
+    .tabs { gap: 2px; flex-wrap: nowrap; }
+    .tabs .lg { display: none; }
+    .tabs .sm { display: inline; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; padding: 0 4px 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .cal-head { padding: 0 4px; }
+    .cal-match { font-size: 13px; }
     .date .long { display: none; }
     .team img { display: none; }
     .meta { display: none; }
@@ -97,13 +144,15 @@
 <body>
 <div class="wrap">
   <div class="tabs" role="tablist">
-    <button role="tab" id="t-results" aria-controls="p-results" aria-selected="true">Derniers résultats</button>
-    <button role="tab" id="t-upcoming" aria-controls="p-upcoming" aria-selected="false">Matchs à venir</button>
-    <button role="tab" id="t-standings" aria-controls="p-standings" aria-selected="false">Classements</button>
+    <button role="tab" id="t-results" aria-controls="p-results" aria-selected="true"><span class="lg">Derniers résultats</span><span class="sm">Résultats</span></button>
+    <button role="tab" id="t-upcoming" aria-controls="p-upcoming" aria-selected="false"><span class="lg">Matchs à venir</span><span class="sm">À venir</span></button>
+    <button role="tab" id="t-standings" aria-controls="p-standings" aria-selected="false"><span class="lg">Classements</span><span class="sm">Classements</span></button>
+    <button role="tab" id="t-calendar" aria-controls="p-calendar" aria-selected="false"><span class="lg">Calendrier</span><span class="sm">Calendrier</span></button>
   </div>
   <section class="panel" id="p-results" role="tabpanel" aria-labelledby="t-results"></section>
   <section class="panel" id="p-upcoming" role="tabpanel" aria-labelledby="t-upcoming" hidden></section>
   <section class="panel" id="p-standings" role="tabpanel" aria-labelledby="t-standings" hidden></section>
+  <section class="panel" id="p-calendar" role="tabpanel" aria-labelledby="t-calendar" hidden></section>
   <footer id="updated"></footer>
 </div>
 
@@ -148,7 +197,9 @@ async function fetchAll(now) {
   const token = (await getJson(`${API}/items/configuration`)).key_dh;
   const lookback = addDays(now, -Math.max(CONFIG.resultsDays, CONFIG.standingsLookbackDays));
   const start = new Date(Math.min(lookback, seasonStart(now)));
-  const end = addDays(now, CONFIG.upcomingDays);
+  // Jusqu'à la fin de la saison, pour l'onglet Calendrier.
+  const s = seasonStart(now);
+  const end = addDays(new Date(s.getFullYear() + 1, s.getMonth(), 1), -1);
   const filter = { _and: [
     { _or: [{ idOrganismeEquipe1: { _eq: CONFIG.clubId } }, { idOrganismeEquipe2: { _eq: CONFIG.clubId } }] },
     { date_rencontre: { _gte: `${ymd(start)}T00:00:00` } },
@@ -157,7 +208,13 @@ async function fetchAll(now) {
   const fields = ["id", "date_rencontre", "numeroJournee", "nomEquipe1", "nomEquipe2",
     "resultatEquipe1", "resultatEquipe2", "remise", "forfaitEquipe1", "forfaitEquipe2",
     "defautEquipe1", "defautEquipe2", "idOrganismeEquipe1", "idOrganismeEquipe2",
-    "idPoule.id", "idPoule.nom", "competitionId.nom", "salle.libelle", "salle.cartographie.ville"].join(",");
+    "idPoule.id", "idPoule.nom", "competitionId.nom", "salle.libelle", "salle.adresse", "salle.commune",
+    "salle.cartographie.adresse", "salle.cartographie.codePostal", "salle.cartographie.ville",
+    "salle.cartographie.latitude", "salle.cartographie.longitude",
+    // Officiels désignés : fonction, nom et prénom uniquement (comme sur le site de la FFBB).
+    "officiels.ordre", "officiels.fonction.code", "officiels.fonction.libelle",
+    "officiels.officiel.nom", "officiels.officiel.prenom"].join(",");
+  // Rien d'autre de personnel : ni correspondants, ni licence, indemnité ou distance des officiels.
   const q = new URLSearchParams({ filter: JSON.stringify(filter), fields, sort: "date_rencontre", limit: "500" });
   const matches = await getJson(`${API}/items/ffbbserver_rencontres?${q}`, token);
 
@@ -217,9 +274,51 @@ function scoreSide(m, side) {
   return v === null || v === undefined ? "" : String(v);
 }
 
+// Code court d'une équipe, comme dans Kalisport : « Seniors Masculins 1 » → « SM1 ».
+function teamCode(label) {
+  const m = /^Seniors (Masculins|Féminines) (\d+)$/.exec(label);
+  return m ? `S${m[1][0]}${m[2]}` : label;
+}
+// Ordre d'affichage des équipes : seniors, puis des plus âgés aux plus jeunes.
+function teamOrder(label, compName) {
+  const [cat, sex] = category(compName);
+  return [cat === "SE" ? 0 : 1, cat === "SE" ? 0 : -parseInt(cat.slice(1), 10), sex, label];
+}
+function cmpArr(x, y) { for (let i = 0; i < x.length; i++) { if (x[i] < y[i]) return -1; if (x[i] > y[i]) return 1; } return 0; }
+
+function venueOf(salle) {
+  const c = salle.cartographie || {};
+  const street = c.adresse || salle.adresse || "";
+  const city = [c.codePostal, c.ville || salle.commune].filter(Boolean).join(" ");
+  const lat = Number(c.latitude), lng = Number(c.longitude);
+  return {
+    name: salle.libelle || "", city: c.ville || salle.commune || "",
+    address: [street, city].filter(Boolean).join(", "),
+    lat: isFinite(lat) && lat ? lat : null, lng: isFinite(lng) && lng ? lng : null,
+  };
+}
+
+// Officiels : arbitres d'abord, puis délégué et table de marque.
+const ROLE_ORDER = { ARB: 0, DELF: 1, OTM: 2, MARQ: 3, CHRON: 4 };
+const nameCase = s => String(s || "").toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+function officialsOf(list) {
+  return (Array.isArray(list) ? list : [])
+    .filter(o => o && typeof o === "object" && o.officiel && (o.officiel.nom || o.officiel.prenom))
+    .sort((a, b) => ((ROLE_ORDER[a.fonction?.code] ?? 9) - (ROLE_ORDER[b.fonction?.code] ?? 9)) || ((a.ordre ?? 0) - (b.ordre ?? 0)))
+    .map(o => ({
+      role: (o.fonction?.libelle || "Officiel").replace("Chronometreur", "Chronométreur"),
+      name: [nameCase(o.officiel.prenom), String(o.officiel.nom || "").toUpperCase()].filter(Boolean).join(" "),
+    }));
+}
+function officialsHtml(r) {
+  if (!r.officials || !r.officials.length) return "";
+  return `<details class="off"><summary>Officiels</summary><ul>${
+    r.officials.map(o => `<li><span>${esc(o.role)}</span> ${esc(o.name)}</li>`).join("")}</ul></details>`;
+}
+
 function prepare({ matches, standings }, now) {
   const label = buildLabeler(matches);
-  const results = [], upcoming = [], pouleMeta = {};
+  const results = [], upcoming = [], calendar = [], teams = {}, pouleMeta = {};
   for (const m of matches) {
     if (m.remise) continue; // match reporté
     const comp = m.competitionId || {};
@@ -235,13 +334,23 @@ function prepare({ matches, standings }, now) {
       else if (/^\d+$/.test(s1) && /^\d+$/.test(s2) && s1 !== s2) outcome = ((+s1 > +s2) === (clubSide === 1)) ? "V" : "D";
     }
     const salle = m.salle || {};
+    const clubLabel = label(homeIsClub ? m.nomEquipe1 : m.nomEquipe2, comp.nom);
     const row = {
-      date: dt, home: homeIsClub ? label(m.nomEquipe1, comp.nom) : m.nomEquipe1,
-      away: homeIsClub ? m.nomEquipe2 : label(m.nomEquipe2, comp.nom),
-      homeIsClub, score1: s1, score2: s2, outcome,
+      id: m.id, date: dt, home: homeIsClub ? clubLabel : m.nomEquipe1,
+      away: homeIsClub ? m.nomEquipe2 : clubLabel,
+      opponent: homeIsClub ? m.nomEquipe2 : m.nomEquipe1,
+      team: clubLabel, code: teamCode(clubLabel),
+      homeIsClub, score1: s1, score2: s2, outcome, played,
       type: isCup(comp.nom) ? "Coupe" : "Champ.", competition: comp.nom, journee: m.numeroJournee,
       salle: [salle.libelle, salle.cartographie?.ville].filter(Boolean).join(" – "),
+      venue: venueOf(salle),
+      officials: officialsOf(m.officiels),
     };
+    // Exempt : journée sans adversaire (l'équipe ne joue pas).
+    row.bye = !m[`idOrganismeEquipe${homeIsClub ? 2 : 1}`] || !stripSuffix(row.opponent);
+    calendar.push(row);
+    if (row.bye) continue;
+    if (!isCup(comp.nom) || !teams[row.code]) teams[row.code] ??= { code: row.code, label: clubLabel, order: teamOrder(clubLabel, comp.nom) };
     if (m.idPoule?.id && !isCup(comp.nom)) {
       const clubTeam = homeIsClub ? m.nomEquipe1 : m.nomEquipe2;
       pouleMeta[String(m.idPoule.id)] = { team: label(clubTeam, comp.nom), teamFfbb: clubTeam, competition: comp.nom, poule: m.idPoule.nom };
@@ -268,12 +377,13 @@ function prepare({ matches, standings }, now) {
     })).sort((a, b) => a.pos - b.pos);
     if (!rows.length || !rows.some(r => r.j)) continue;
     if (!rows.some(r => r.isClub)) rows.forEach(r => { r.isClub = stripSuffix(r.team) === CONFIG.clubName; });
-    tables.push({ team: meta.team, competition: meta.competition, poule: meta.poule, rows });
+    tables.push({ team: meta.team, code: teamCode(meta.team), competition: meta.competition, poule: meta.poule, rows });
   }
-  const order = t => { const [cat, sex] = category(t.competition); return [cat === "SE" ? 0 : 1, cat === "SE" ? 0 : -parseInt(cat.slice(1), 10), sex, t.team]; };
-  tables.sort((a, b) => { const x = order(a), y = order(b); for (let i = 0; i < x.length; i++) { if (x[i] < y[i]) return -1; if (x[i] > y[i]) return 1; } return 0; });
+  tables.sort((a, b) => cmpArr(teamOrder(a.team, a.competition), teamOrder(b.team, b.competition)));
   results.sort((a, b) => b.date - a.date);
   upcoming.sort((a, b) => a.date - b.date);
+  calendar.sort((a, b) => a.date - b.date);
+  const teamList = Object.values(teams).sort((a, b) => cmpArr(a.order, b.order));
   // Mode « dernier week-end » (?resultats=weekend) : seulement les matchs des 3 jours
   // précédant le dernier résultat connu (ven.–sam.–dim. en général).
   let weekend = results;
@@ -282,11 +392,11 @@ function prepare({ matches, standings }, now) {
     const cutoff = new Date(last.getFullYear(), last.getMonth(), last.getDate() - 3);
     weekend = results.filter(r => r.date >= cutoff);
   }
-  return { generatedAt: now, club: { logo: CONFIG.clubLogo }, results, weekend, upcoming, standings: tables };
+  return { generatedAt: now, club: { logo: CONFIG.clubLogo }, results, weekend, upcoming, standings: tables, calendar, teams: teamList };
 }
 
 /* Petit cache de quelques minutes (navigateur du visiteur) */
-const CACHE_KEY = "bcpb-ffbb-v2";
+const CACHE_KEY = "bcpb-ffbb-v4";
 function readCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY));
@@ -304,9 +414,15 @@ const fmtShort = d => d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-
 const fmtTime = d => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const fmtMonth = d => { const s = d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); return s[0].toUpperCase() + s.slice(1); };
 
-function teamCell(name, isClub, bold, side) {
+function teamCell(name, isClub, bold, side, extra = "") {
   const logo = isClub ? `<img src="${esc(DATA.club.logo)}" alt="" onerror="this.remove()">` : "";
-  return `<td class="${side}"><span class="team${isClub ? " club" : ""}${bold ? " winner" : ""}">${logo}<span>${esc(name)}</span></span></td>`;
+  return `<td class="${side}"><span class="team${isClub ? " club" : ""}${bold ? " winner" : ""}">${logo}<span>${esc(name)}</span></span>${extra}</td>`;
+}
+// « À venir », match à l'extérieur : lien d'itinéraire sous le nom de l'adversaire qui reçoit.
+function awayLink(r) {
+  const v = r.venue || {};
+  const url = v && mapsUrl(v);
+  return url ? `<a class="go" href="${esc(url)}" target="_blank" rel="noopener">📍 ${esc(v.city || "Itinéraire")} ›</a>` : "";
 }
 
 function matchTable(rows, mode) {
@@ -333,9 +449,9 @@ function matchTable(rows, mode) {
     }
     html += `<tr>
       <td class="date"><span class="long">${fmtDay(d)}</span><span class="short">${fmtShort(d)}</span></td>
-      ${teamCell(r.home, r.homeIsClub, mode === "results" && win1, "home")}
+      ${teamCell(r.home, r.homeIsClub, mode === "results" && win1, "home", mode === "upcoming" && !r.homeIsClub ? awayLink(r) : "")}
       ${center}
-      ${teamCell(r.away, !r.homeIsClub, mode === "results" && win2, "away")}
+      ${teamCell(r.away, !r.homeIsClub, mode === "results" && win2, "away", mode === "upcoming" ? officialsHtml(r) : "")}
       <td class="meta"><span class="badge${r.type === "Coupe" ? " cup" : ""}" title="${esc(r.competition)}">${esc(r.type)}</span>${mode === "upcoming" && r.salle ? `<span class="salle">${esc(r.homeIsClub ? "Domicile" : "Extérieur")}</span>` : ""}</td>
     </tr>`;
   }
@@ -383,16 +499,179 @@ function renderResults() {
   });
 }
 
+/* ==========================================================================
+   Calendrier par équipe
+   ========================================================================== */
+const PARAMS = new URLSearchParams(location.search);
+// ?equipe=SM1 (ou U13M…) : widget limité à une équipe, pour les pages « Équipe » de Kalisport.
+const FIXED_TEAM = (PARAMS.get("equipe") || "").trim().toUpperCase();
+const TEAM_KEY = "bcpb-equipe";
+let calTeam = null;
+let calShowPast = false;
+
+// Lien d'itinéraire : l'appli GPS par défaut sur Android (Waze, Google Maps…),
+// Plans sur iPhone, Google Maps sur ordinateur.
+const UA = navigator.userAgent;
+const IS_ANDROID = /Android/i.test(UA);
+const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function mapsUrl(v) {
+  const q = v.lat ? `${v.lat},${v.lng}` : v.address;
+  if (!q) return null;
+  if (IS_ANDROID && v.lat) return `geo:${v.lat},${v.lng}?q=${v.lat},${v.lng}(${encodeURIComponent(v.name || "Salle")})`;
+  if (IS_IOS) return `https://maps.apple.com/?daddr=${encodeURIComponent(q)}&q=${encodeURIComponent(v.name || "Salle")}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`;
+}
+// L'adresse elle-même est le lien vers le GPS.
+function whereHtml(r) {
+  const v = r.venue || {};
+  if (!v.name && !v.address) return "";
+  const url = mapsUrl(v);
+  const place = r.homeIsClub ? esc(v.name || "Domicile") : esc([v.name, v.address].filter(Boolean).join(" – "));
+  const link = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${place}</a>` : place;
+  return `<div class="cal-where">📍 ${link}</div>`;
+}
+
+const sameTeam = (r, code) => r.code.toUpperCase() === code;
+function teamView(code) {
+  return {
+    results: DATA.results.filter(r => sameTeam(r, code)),
+    weekend: DATA.weekend.filter(r => sameTeam(r, code)),
+    upcoming: DATA.upcoming.filter(r => sameTeam(r, code)),
+    standings: DATA.standings.filter(t => t.code.toUpperCase() === code),
+  };
+}
+
+function calendarHtml(code, now) {
+  const team = DATA.teams.find(t => t.code.toUpperCase() === code);
+  const rows = DATA.calendar.filter(r => sameTeam(r, code));
+  const future = rows.filter(r => !r.played && !r.bye && r.date >= new Date(now - 3 * 3600000));
+  const next = future[0];
+  let html = `<div class="cal-head"><h3>${esc(team ? team.label : code)}</h3>` +
+    (future.length ? `<button type="button" class="ics" id="ics">📅 ${future.length > 1 ? `Ajouter les ${future.length} prochains matchs` : "Ajouter le prochain match"} à mon agenda</button>` : "") +
+    `</div>`;
+  if (!rows.length) return html + `<div class="empty">Pas encore de match au calendrier.</div>`;
+  // Matchs déjà passés repliés par défaut : on arrive directement sur le prochain match.
+  const firstFuture = rows.findIndex(r => r.date >= new Date(now - 3 * 3600000));
+  const pastCount = firstFuture < 0 ? rows.length : firstFuture;
+  const shown = calShowPast || pastCount === rows.length ? rows : rows.slice(pastCount);
+  const playedCount = rows.slice(0, pastCount).filter(r => !r.bye).length;
+  if (pastCount && pastCount < rows.length) {
+    html += `<p class="more" style="text-align:left;margin:0 0 4px"><button type="button" id="cal-past">${calShowPast ? "‹ Masquer les matchs joués" : `Voir les ${playedCount} matchs déjà joués ›`}</button></p>`;
+  }
+  let month = "";
+  for (const r of shown) {
+    const m = fmtMonth(r.date);
+    if (m !== month) { month = m; html += `<div class="cal-month">${esc(m)}</div>`; }
+    if (r.bye) {
+      html += `<div class="cal-item cal-past"><div class="cal-top"><span class="when">${esc(fmtDay(r.date))}</span></div>
+        <div class="cal-match"><span class="vs">Exempt – pas de match ce week-end</span></div></div>`;
+      continue;
+    }
+    const noTime = r.date.getHours() === 0 && r.date.getMinutes() === 0;
+    const when = `${fmtDay(r.date)}${noTime ? "" : " · " + fmtTime(r.date)}`;
+    const score = r.played
+      ? `<span class="sc">${esc(r.score1)} - ${esc(r.score2)}${r.outcome ? `<span class="vd ${r.outcome}">${r.outcome}</span>` : ""}</span>`
+      : (r.date < now ? `<span class="sc"><span class="pending">en attente</span></span>`
+                      : (noTime ? `<span class="sc"><span class="pending">horaire à venir</span></span>` : ""));
+    html += `<div class="cal-item${r === next ? " next" : ""}${r.played ? " cal-past" : ""}">
+      <div class="cal-top"><span class="when">${esc(when)}</span><span class="tags">
+        ${r === next ? `<span class="tag-next">Prochain match</span>` : ""}
+        <span class="badge${r.type === "Coupe" ? " cup" : ""}" title="${esc(r.competition)}">${esc(r.type)}</span>
+        <span class="loc${r.homeIsClub ? "" : " ext"}">${r.homeIsClub ? "Domicile" : "Extérieur"}</span></span></div>
+      <div class="cal-match"><span><span class="vs">${r.homeIsClub ? "reçoit" : "chez"}</span> <strong>${esc(r.opponent)}</strong></span>${score}</div>
+      ${r.played ? "" : whereHtml(r)}
+      ${officialsHtml(r)}
+    </div>`;
+  }
+  // Calendrier publié par phases (jeunes) : prévenir quand la suite n'est pas encore connue.
+  const lastDate = rows[rows.length - 1].date;
+  const seasonEndSoon = now.getMonth() >= 3 && now.getMonth() <= 7; // avril → août
+  if (!seasonEndSoon && lastDate < addDays(now, 45)) {
+    html += `<div class="cal-item cal-past"><div class="cal-match"><span class="vs">La suite du calendrier n'est pas encore publiée par la FFBB. Elle s'affichera ici automatiquement.</span></div></div>`;
+  }
+  return html;
+}
+
+// Export agenda (.ics) : une copie des matchs à venir, à importer dans Google Agenda, Apple Calendrier, Outlook…
+function icsFor(code, now) {
+  const team = DATA.teams.find(t => t.code.toUpperCase() === code);
+  const pad = n => String(n).padStart(2, "0");
+  const dt = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+  const day = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const txt = s => String(s || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
+  const fold = l => { let out = "", s = l; while (s.length > 74) { out += s.slice(0, 74) + "\r\n "; s = s.slice(74); } return out + s; };
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BCPB//Calendrier//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    `X-WR-CALNAME:${txt("BCPB – " + (team ? team.label : code))}`,
+    "BEGIN:VTIMEZONE", "TZID:Europe/Paris",
+    "BEGIN:STANDARD", "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "TZNAME:CET", "END:STANDARD",
+    "BEGIN:DAYLIGHT", "DTSTART:19700329T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "TZNAME:CEST", "END:DAYLIGHT",
+    "END:VTIMEZONE"];
+  for (const r of DATA.calendar.filter(r => sameTeam(r, code) && !r.played && !r.bye && r.date >= now)) {
+    const noTime = r.date.getHours() === 0 && r.date.getMinutes() === 0;
+    const v = r.venue || {};
+    const end = new Date(r.date.getTime() + 2 * 3600000);
+    lines.push("BEGIN:VEVENT", `UID:${r.id}@bcpb-resultats`, `DTSTAMP:${stamp}`,
+      noTime ? `DTSTART;VALUE=DATE:${day(r.date)}` : `DTSTART;TZID=Europe/Paris:${dt(r.date)}`,
+      noTime ? `DTEND;VALUE=DATE:${day(addDays(r.date, 1))}` : `DTEND;TZID=Europe/Paris:${dt(end)}`,
+      `SUMMARY:${txt(`🏀 ${r.code} ${r.homeIsClub ? "reçoit" : "chez"} ${r.opponent}`)}`,
+      `LOCATION:${txt([v.name, v.address].filter(Boolean).join(", "))}`,
+      `DESCRIPTION:${txt(`${r.competition}${r.journee ? " – J" + r.journee : ""}${noTime ? "\nHoraire pas encore fixé." : ""}\nCalendrier à jour : https://bcpbitche.fr`)}`,
+      ...(v.lat ? [`GEO:${v.lat};${v.lng}`] : []),
+      "END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return lines.map(fold).join("\r\n");
+}
+function downloadIcs(code) {
+  const blob = new Blob([icsFor(code, new Date())], { type: "text/calendar;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `bcpb-${code.toLowerCase()}.ics`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+function renderCalendar() {
+  const panel = document.getElementById("p-calendar");
+  if (!DATA.teams.length) { panel.innerHTML = `<div class="empty">Pas encore de match au calendrier.</div>`; return; }
+  const now = new Date();
+  const chips = FIXED_TEAM ? "" : `<div class="chips" role="group" aria-label="Équipe">` +
+    DATA.teams.map(t => `<button type="button" data-code="${esc(t.code)}" aria-pressed="${t.code.toUpperCase() === calTeam}" title="${esc(t.label)}">${esc(t.code)}</button>`).join("") + `</div>`;
+  panel.innerHTML = chips + calendarHtml(calTeam, now);
+  panel.querySelectorAll(".chips button").forEach(b => b.addEventListener("click", () => {
+    calTeam = b.dataset.code.toUpperCase();
+    calShowPast = false;
+    try { localStorage.setItem(TEAM_KEY, calTeam); } catch (e) {}
+    renderCalendar();
+    postHeight();
+  }));
+  const sel = panel.querySelector('.chips [aria-pressed="true"]');
+  if (sel) sel.scrollIntoView({ block: "nearest", inline: "center" });
+  const ics = document.getElementById("ics");
+  if (ics) ics.addEventListener("click", () => downloadIcs(calTeam));
+  const past = document.getElementById("cal-past");
+  if (past) past.addEventListener("click", () => { calShowPast = !calShowPast; renderCalendar(); postHeight(); });
+}
+
 function render() {
+  // Équipe du calendrier : imposée (?equipe=), sinon la dernière choisie, sinon la première.
+  const known = c => c && DATA.teams.some(t => t.code.toUpperCase() === c);
+  let saved = null;
+  try { saved = localStorage.getItem(TEAM_KEY); } catch (e) {}
+  calTeam = known(FIXED_TEAM) ? FIXED_TEAM : known(saved) ? saved : (DATA.teams[0]?.code.toUpperCase() || null);
+  if (FIXED_TEAM && known(FIXED_TEAM)) Object.assign(DATA, teamView(FIXED_TEAM));
+
   renderResults();
   document.getElementById("p-upcoming").innerHTML = matchTable(DATA.upcoming, "upcoming");
   document.getElementById("p-standings").innerHTML = standingsCards(DATA.standings);
+  renderCalendar();
   const g = new Date(DATA.generatedAt);
   document.getElementById("updated").textContent =
     `Données FFBB en direct – chargées le ${g.toLocaleDateString("fr-FR")} à ${fmtTime(g)}`;
 }
 
-// Onglets (sélection possible via ?onglet=resultats|avenir|classements)
+// Onglets (sélection possible via ?onglet=resultats|avenir|classements|calendrier)
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 function select(tab) {
   for (const t of tabs) {
@@ -403,7 +682,7 @@ function select(tab) {
   postHeight();
 }
 tabs.forEach(t => t.addEventListener("click", () => select(t)));
-const wanted = { resultats: "t-results", avenir: "t-upcoming", classements: "t-standings" }[new URLSearchParams(location.search).get("onglet")];
+const wanted = { resultats: "t-results", avenir: "t-upcoming", classements: "t-standings", calendrier: "t-calendar" }[new URLSearchParams(location.search).get("onglet")];
 
 // Hauteur automatique de l'iframe dans Kalisport (voir README)
 function postHeight() {
@@ -419,7 +698,7 @@ document.addEventListener("toggle", postHeight, true);
 if (wanted) select(document.getElementById(wanted));
 
 async function boot() {
-  const panels = ["p-results", "p-upcoming", "p-standings"].map(id => document.getElementById(id));
+  const panels = ["p-results", "p-upcoming", "p-standings", "p-calendar"].map(id => document.getElementById(id));
   panels.forEach(p => { p.innerHTML = `<div class="empty">Chargement des données FFBB…</div>`; });
   const now = new Date();
   try {
